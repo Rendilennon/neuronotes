@@ -1,0 +1,2482 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>NeuroNotes — Jurnal Mood Harian</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Space+Grotesk:wght@500;600;700&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg-app: #F3ECDD;
+      --ink: #1A1A1A;
+      --orange: #F4A024;
+      --yellow: #F9CF4A;
+      --teal: #78BFB3;
+      --mint: #B6E8DF;
+      --white: #FFFFFF;
+
+      /* Mood badges */
+      --mood-happy: #4ADE80;
+      --mood-happy-text: #064E3B;
+      --mood-neutral: #F9CF4A;
+      --mood-neutral-text: #713F12;
+      --mood-sad: #FB7185;
+      --mood-sad-text: #881337;
+
+      --font-ui: "Space Grotesk", system-ui, -apple-system, sans-serif;
+      --font-mono: "Courier Prime", monospace;
+
+      --border-thick: 2.5px solid var(--ink);
+      --border-med: 2px solid var(--ink);
+      --shadow-neo: 4px 4px 0 var(--ink);
+      --shadow-neo-sm: 2.5px 2.5px 0 var(--ink);
+      --shadow-neo-pressed: 1px 1px 0 var(--ink);
+      --radius-card: 16px;
+      --radius-btn: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-app);
+      font-family: var(--font-ui);
+      color: var(--ink);
+      min-height: 100dvh;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--ink);
+      outline-offset: 3px;
+    }
+
+    /* =======================================================
+   TATA LETAK UTAMA RESPONSIF (HP, TABLET, DESKTOP)
+   ======================================================= */
+    .app-layout {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+      width: 100%;
+    }
+
+    .main-content {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      box-sizing: border-box;
+    }
+
+    .content-wrapper {
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    /* 1. HP (< 640px) */
+    @media (max-width: 639px) {
+      .content-wrapper {
+        width: 100%;
+        padding: 16px 14px calc(72px + env(safe-area-inset-bottom, 0px));
+      }
+    }
+
+    /* 2. TABLET (640px - 1023px) */
+    @media (min-width: 640px) and (max-width: 1023px) {
+      .content-wrapper {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 24px 20px calc(100px + env(safe-area-inset-bottom, 0px));
+      }
+    }
+
+    /* 3. DESKTOP (>= 1024px) */
+    @media (min-width: 1024px) {
+      .app-layout {
+        flex-direction: row;
+        height: 100dvh;
+        overflow: hidden;
+      }
+
+      .main-content {
+        flex: 1;
+        height: 100dvh;
+        overflow-y: auto;
+        padding: 32px 40px 48px;
+        display: flex;
+        justify-content: center;
+      }
+
+      .content-wrapper {
+        max-width: 1200px;
+        width: 100%;
+        padding: 0;
+      }
+    }
+
+    /* =======================================================
+   NAVIGASI TUNGGAL (Bottom Nav di < 1024px, Sidebar di >= 1024px)
+   ======================================================= */
+    .main-nav {
+      background: var(--white);
+      z-index: 100;
+      box-sizing: border-box;
+    }
+
+    /* Mobile & Tablet: Bottom Navbar */
+    @media (max-width: 1023px) {
+      .main-nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+        border-top: var(--border-thick);
+        padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+      }
+
+      .nav-brand {
+        display: none;
+      }
+
+      .nav-items-wrap {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        max-width: 720px;
+        margin: 0 auto;
+      }
+
+      .nav-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        padding: 4px 4px;
+        border-radius: 12px;
+        text-decoration: none;
+        color: var(--ink);
+        font-weight: 700;
+        font-size: 0.69rem;
+        min-height: 48px;
+        border: 2px solid transparent;
+        background: transparent;
+      }
+
+      .nav-btn svg {
+        width: 24px;
+        height: 24px;
+        flex: none;
+      }
+
+      .nav-btn.active {
+        background: var(--yellow);
+        border: 2px solid var(--ink);
+        box-shadow: 2px 2px 0 var(--ink);
+      }
+    }
+
+    /* Desktop: Sidebar Kiri Tetap (220-260px) */
+    @media (min-width: 1024px) {
+      .main-nav {
+        position: sticky;
+        top: 0;
+        left: 0;
+        width: 250px;
+        min-width: 250px;
+        max-width: 260px;
+        height: 100dvh;
+        border-right: var(--border-thick);
+        border-top: none;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        padding: 28px 16px;
+      }
+
+      .nav-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 32px;
+        padding: 0 8px;
+      }
+
+      .nav-brand-logo {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: var(--yellow);
+        border: var(--border-thick);
+        box-shadow: var(--shadow-neo-sm);
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        font-size: 1.25rem;
+      }
+
+      .nav-brand-text {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .nav-brand-title {
+        font-size: 1.3rem;
+        font-weight: 800;
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+      }
+
+      .nav-brand-sub {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #555;
+      }
+
+      .nav-items-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: 100%;
+      }
+
+      .nav-btn {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 14px;
+        padding: 12px 18px;
+        border-radius: 14px;
+        text-decoration: none;
+        color: var(--ink);
+        font-weight: 700;
+        font-size: 0.95rem;
+        min-height: 48px;
+        border: 2px solid transparent;
+        background: transparent;
+        transition: all 0.15s ease;
+      }
+
+      .nav-btn svg {
+        width: 22px;
+        height: 22px;
+        flex-shrink: 0;
+      }
+
+      .nav-btn.active {
+        background: var(--yellow);
+        border: var(--border-thick);
+        box-shadow: 3px 3px 0 var(--ink);
+      }
+    }
+
+    /* =======================================================
+   KOMPONEN NEO-BRUTALISM (TOMBOL, KARTU, BADGE)
+   ======================================================= */
+    button,
+    .btn {
+      font-family: var(--font-ui);
+      cursor: pointer;
+      border: var(--border-thick);
+      border-radius: var(--radius-btn);
+      box-shadow: var(--shadow-neo);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      font-weight: 700;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      min-height: 44px;
+      box-sizing: border-box;
+    }
+
+    @media (hover: hover) {
+
+      button:hover:not(:disabled),
+      .btn:hover:not(:disabled) {
+        transform: translate(-1px, -1px);
+        box-shadow: 5px 5px 0 var(--ink);
+      }
+    }
+
+    button:active:not(:disabled),
+    .btn:active:not(:disabled) {
+      transform: translate(2px, 2px) !important;
+      box-shadow: var(--shadow-neo-pressed) !important;
+    }
+
+    button:disabled,
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: var(--shadow-neo);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      button,
+      .btn {
+        transition: none !important;
+      }
+    }
+
+    .neo-card {
+      border: var(--border-thick);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-neo);
+      padding: 20px;
+      margin-bottom: 18px;
+      position: relative;
+      box-sizing: border-box;
+      overflow-wrap: anywhere;
+    }
+
+    .card-orange {
+      background: var(--orange);
+    }
+
+    .card-yellow {
+      background: var(--yellow);
+    }
+
+    .card-teal {
+      background: var(--teal);
+    }
+
+    .card-mint {
+      background: var(--mint);
+    }
+
+    .card-white {
+      background: var(--white);
+    }
+
+    .card-heading {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .card-subtext {
+      font-size: 0.92rem;
+      margin: 0 0 16px;
+    }
+
+    /* Mood Badges */
+    .mood-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 14px;
+      border: var(--border-med);
+      font-size: 0.85rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .pill-happy {
+      background: var(--mood-happy);
+      color: var(--mood-happy-text);
+    }
+
+    .pill-neutral {
+      background: var(--mood-neutral);
+      color: var(--mood-neutral-text);
+    }
+
+    .pill-sad {
+      background: var(--mood-sad);
+      color: var(--mood-sad-text);
+    }
+
+    /* Kotak Refleksi Kuning (Khas NeuroNotes) */
+    .refleksi-card-box {
+      background: var(--yellow);
+      border: var(--border-med);
+      border-radius: 12px;
+      box-shadow: 2px 2px 0 var(--ink);
+      padding: 14px 16px;
+      margin-top: 14px;
+      overflow-wrap: anywhere;
+    }
+
+    .refleksi-badge-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .refleksi-text-p {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+
+    /* =======================================================
+   TATA LETAK RESPONSIF PER LAYAR
+   ======================================================= */
+
+    /* LAYAR 1: HOME */
+    .home-layout-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    @media (min-width: 1024px) {
+      .home-layout-grid {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 24px;
+        align-items: start;
+      }
+    }
+
+    .stat-tri-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .stat-box-sm {
+      background: var(--white);
+      border: var(--border-med);
+      border-radius: 12px;
+      box-shadow: 2px 2px 0 var(--ink);
+      padding: 12px 10px;
+      text-align: center;
+    }
+
+    .stat-val-sm {
+      font-size: clamp(1.2rem, 2.5vw, 1.45rem);
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .stat-lbl-sm {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #3A3A3A;
+      margin-top: 3px;
+    }
+
+    /* LAYAR 2: ADD (JURNAL TERSIMPAN) */
+    .saved-journals-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .saved-journals-grid {
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        gap: 20px;
+      }
+    }
+
+    .entry-card-item {
+      background: var(--orange);
+      border: var(--border-thick);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-neo);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-wrap: anywhere;
+    }
+
+    .entry-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .entry-date-txt {
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .entry-catatan-txt {
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      margin: 0 0 10px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .btn-del-entry {
+      background: var(--white);
+      border: var(--border-med);
+      border-radius: 8px;
+      box-shadow: 2px 2px 0 var(--ink);
+      padding: 6px 8px;
+      min-height: 36px;
+      cursor: pointer;
+    }
+
+    .filter-row-add {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .filter-btn-add {
+      border: var(--border-med);
+      border-radius: 20px;
+      background: var(--white);
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: 2px 2px 0 var(--ink);
+      white-space: nowrap;
+      min-height: 38px;
+    }
+
+    .filter-btn-add.active {
+      background: var(--yellow);
+    }
+
+    /* LAYAR 3: TULIS JURNAL (INLINE DESKTOP, OVERLAY DI HP) */
+    .writer-view {
+      box-sizing: border-box;
+    }
+
+    @media (max-width: 1023px) {
+      .writer-view {
+        position: fixed;
+        inset: 0;
+        background: var(--bg-app);
+        z-index: 200;
+        overflow-y: auto;
+        padding: 16px 14px calc(72px + env(safe-area-inset-bottom, 0px));
+      }
+    }
+
+    @media (min-width: 640px) and (max-width: 1023px) {
+      .writer-view {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 24px 20px 100px;
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .writer-view {
+        position: static;
+        background: transparent;
+        padding: 0;
+        width: 100%;
+      }
+    }
+
+    .writer-body-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    @media (min-width: 1024px) {
+      .writer-body-grid {
+        display: grid;
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 26px;
+        align-items: start;
+      }
+    }
+
+    .writer-header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .btn-back-link {
+      background: var(--white);
+      border: var(--border-thick);
+      border-radius: 10px;
+      box-shadow: var(--shadow-neo-sm);
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      min-height: 40px;
+    }
+
+    /* Notebook Window Style */
+    .notebook-window {
+      margin-bottom: 18px;
+    }
+
+    .notebook-topbar {
+      background: var(--orange);
+      border: var(--border-thick);
+      border-radius: 16px 16px 0 0;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .window-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .window-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1.5px solid var(--ink);
+    }
+
+    .dot-red {
+      background: #EF4444;
+    }
+
+    .dot-yellow {
+      background: #FACC15;
+    }
+
+    .dot-green {
+      background: #22C55E;
+    }
+
+    .notebook-paper {
+      background: var(--white);
+      border: var(--border-thick);
+      border-top: none;
+      border-radius: 0 0 16px 16px;
+      box-shadow: var(--shadow-neo);
+      padding: 18px 20px;
+    }
+
+    .notebook-title-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 2px dashed #E5DFD3;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .notebook-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .notebook-date {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #555;
+    }
+
+    /* SATU-SATUNYA TEXTAREA CATATAN */
+    #note {
+      width: 100%;
+      min-height: 150px;
+      font-family: var(--font-mono);
+      font-size: 1.05rem;
+      line-height: 1.6;
+      border: none;
+      outline: none;
+      resize: vertical;
+      background: transparent;
+      color: var(--ink);
+      padding: 6px 0;
+      box-sizing: border-box;
+    }
+
+    /* Pilihan Sumber Mood & Kamera */
+    .source-tabs-row {
+      display: flex;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .source-tab-btn {
+      flex: 1;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 8px 10px;
+      background: #EDE8DC;
+      border: var(--border-med);
+      border-radius: 10px;
+      box-shadow: 2px 2px 0 var(--ink);
+      min-height: 42px;
+    }
+
+    .source-tab-btn.active {
+      background: var(--yellow);
+    }
+
+    .media-box-container {
+      background: #F7F5EE;
+      border: var(--border-med);
+      border-radius: 12px;
+      padding: 12px;
+      margin: 10px 0;
+      text-align: center;
+    }
+
+    .stage-preview-area {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      max-height: 400px;
+      /* <-- Ubah jadi 400px, atau hapus saja baris ini */
+      border-radius: 10px;
+      border: 2px dashed var(--ink);
+      background: #FFFFFF;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      margin-bottom: 10px;
+      position: relative;
+    }
+
+    .stage-preview-area img,
+    .stage-preview-area video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .stage-preview-area video {
+      transform: scaleX(-1);
+    }
+
+    /* Hasil Analisis Card */
+    .result-neo-card {
+      background: var(--white);
+      border: var(--border-thick);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-neo);
+      padding: 20px;
+    }
+
+    .prob-bar-neo {
+      margin: 14px 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    .prob-bar-row {
+      display: grid;
+      grid-template-columns: 80px 1fr 44px;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+
+    .prob-bar-track {
+      height: 14px;
+      background: #EDE8DC;
+      border: var(--border-med);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .prob-bar-fill {
+      height: 100%;
+      background: var(--ink);
+      border-radius: 6px;
+      transition: width 0.3s ease;
+    }
+
+    .chips-row-neo {
+      display: flex;
+      gap: 8px;
+      margin: 12px 0;
+      flex-wrap: wrap;
+    }
+
+    .chip-neo {
+      padding: 8px 14px;
+      border-radius: 20px;
+      border: var(--border-med);
+      background: var(--white);
+      box-shadow: 2px 2px 0 var(--ink);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 40px;
+    }
+
+    .chip-neo[aria-pressed="true"] {
+      background: var(--yellow);
+      box-shadow: 1px 1px 0 var(--ink);
+      transform: translate(1px, 1px);
+    }
+
+    /* LAYAR 4: STATISTIK */
+    .stats-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .stats-subgrid {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    @media (min-width: 1024px) {
+      .stats-subgrid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        align-items: start;
+      }
+    }
+
+    .stat-quad-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    /* LAYAR 5: PROFILE */
+    .profile-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    @media (min-width: 1024px) {
+      .profile-layout {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        align-items: start;
+      }
+    }
+
+    .badge-grid-profile {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .badge-item-box {
+      background: var(--white);
+      border: var(--border-med);
+      border-radius: 12px;
+      box-shadow: 2px 2px 0 var(--ink);
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .badge-item-box.locked {
+      opacity: 0.5;
+      filter: grayscale(1);
+    }
+
+    .badge-icon-wrap {
+      font-size: 1.5rem;
+    }
+
+    .badge-name-txt {
+      font-size: 0.88rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .badge-desc-txt {
+      font-size: 0.72rem;
+      color: #555;
+    }
+
+    /* Modal & Toast */
+    .modal-neo-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(26, 26, 26, 0.45);
+      display: grid;
+      place-items: center;
+      z-index: 999;
+      padding: 20px;
+    }
+
+    .modal-neo-box {
+      background: var(--bg-app);
+      border: var(--border-thick);
+      border-radius: var(--radius-card);
+      box-shadow: 6px 6px 0 var(--ink);
+      padding: 24px;
+      max-width: 380px;
+      width: 100%;
+    }
+
+    .modal-neo-box h3 {
+      margin: 0 0 10px;
+      font-size: 1.25rem;
+    }
+
+    .modal-neo-box p {
+      margin: 0 0 18px;
+      font-size: 0.92rem;
+    }
+
+    .modal-neo-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .toast-neo {
+      position: fixed;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: var(--white);
+      border: 2px solid var(--white);
+      border-radius: 12px;
+      padding: 12px 24px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+      z-index: 1000;
+    }
+
+    @media (min-width: 1024px) {
+      .toast-neo {
+        bottom: 32px;
+        left: auto;
+        right: 32px;
+        transform: none;
+      }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="app-layout">
+
+    <!-- =======================================================
+       NAVIGASI UTAMA TUNGGAL (Bottom Nav di HP, Sidebar di Desktop)
+       ======================================================= -->
+    <nav class="main-nav" aria-label="Navigasi utama">
+      <!-- Brand di Sidebar Desktop -->
+      <div class="nav-brand">
+        <div class="nav-brand-logo">JM</div>
+        <div class="nav-brand-text">
+          <span class="nav-brand-title">NeuroNotes</span>
+          <span class="nav-brand-sub">Jurnal Mood</span>
+        </div>
+      </div>
+
+      <!-- 4 Item Navigasi -->
+      <div class="nav-items-wrap">
+        <a href="#home" id="navHome" class="nav-btn active" aria-label="Ke halaman Home" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            <polyline points="9 22 9 12 15 12 15 22" />
+          </svg>
+          <span>Home</span>
+        </a>
+        <a href="#add" id="navAdd" class="nav-btn" aria-label="Ke halaman Add">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z" />
+            <polyline points="10 2 10 10 13 7 16 10 16 2" />
+          </svg>
+          <span>Add</span>
+        </a>
+        <a href="#stats" id="navStats" class="nav-btn" aria-label="Ke halaman Statistik">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="20" x2="18" y2="10" />
+            <line x1="12" y1="20" x2="12" y2="4" />
+            <line x1="6" y1="20" x2="6" y2="14" />
+          </svg>
+          <span>Statistik</span>
+        </a>
+        <a href="#profile" id="navProfile" class="nav-btn" aria-label="Ke halaman Profil">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+            <circle cx="12" cy="7" r="4" />
+          </svg>
+          <span>Profile</span>
+        </a>
+      </div>
+    </nav>
+
+    <!-- =======================================================
+       AREA KONTEN UTAMA
+       ======================================================= -->
+    <main class="main-content">
+      <div class="content-wrapper">
+
+        <!-- ================= LAYAR 1: HOME (#home) ================= -->
+        <div id="viewHome" class="screen-view">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;">
+            <div>
+              <h1 id="homeGreeting" style="font-size: 1.6rem; font-weight: 700; margin: 0;">Hai, Sahabat 👋</h1>
+              <div style="font-size: 0.88rem; font-weight: 600; color: #555;">Refleksi & Jurnal Emosimu</div>
+            </div>
+            <div class="avatar-badge" id="btnOpenProfileAvatar"
+              style="width: 44px; height: 44px; border-radius: 50%; background: var(--yellow); border: var(--border-thick); box-shadow: var(--shadow-neo-sm); display: grid; place-items: center; font-weight: 700; cursor: pointer;">
+              JM</div>
+          </div>
+
+          <div class="home-layout-grid">
+            <!-- Kolom Kiri di Desktop: Kartu Hari Ini & Statistik Minggu Ini -->
+            <div style="display: flex; flex-direction: column; gap: 18px;">
+              <div class="neo-card card-orange">
+                <div class="card-heading">
+                  <span id="homeTodayDate">Hari ini</span>
+                  <span id="homeTodayBadge" class="mood-pill pill-neutral hidden">Biasa saja</span>
+                </div>
+                <p id="homeTodayStatus" class="card-subtext" style="font-weight: 600;">
+                  Kamu belum mencatat mood hari ini. Tuliskan ceritamu sekarang!
+                </p>
+                <button type="button" id="btnHomeMoodToday" class="btn" style="background: var(--yellow); width: 100%;">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                  </svg>
+                  Mood hari ini
+                </button>
+              </div>
+
+              <div class="neo-card card-teal">
+                <div class="card-heading">
+                  <span>Statistik minggu ini</span>
+                </div>
+                <div class="stat-tri-grid">
+                  <div class="stat-box-sm">
+                    <div class="stat-val-sm" id="homeStatEntries">0</div>
+                    <div class="stat-lbl-sm">Entri</div>
+                  </div>
+                  <div class="stat-box-sm">
+                    <div class="stat-val-sm" id="homeStatPosPct">0%</div>
+                    <div class="stat-lbl-sm">% Positif</div>
+                  </div>
+                  <div class="stat-box-sm">
+                    <div class="stat-val-sm" id="homeStatDays">0/7</div>
+                    <div class="stat-lbl-sm">Hari aktif</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Kolom Kanan di Desktop: Entri Terbaru -->
+            <div class="neo-card card-mint" style="height: 100%;">
+              <div class="card-heading">
+                <span>Entri terbaru</span>
+                <a href="#add"
+                  style="font-size: 0.85rem; font-weight: 700; color: var(--ink); text-decoration: underline;">Lihat
+                  semua</a>
+              </div>
+              <div id="homeRecentEntriesList">
+                <div style="font-size: 0.9rem; font-style: italic; padding: 12px 0;">Belum ada jurnal tersimpan.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= LAYAR 2: ADD / DAFTAR JURNAL (#add) ================= -->
+        <div id="viewAdd" class="screen-view hidden">
+          <div style="margin-bottom: 20px;">
+            <h1 style="font-size: 1.6rem; font-weight: 700; margin: 0 0 14px;">Jurnal Tersimpan</h1>
+            <button type="button" id="btnOpenWriterAdd" class="btn"
+              style="background: var(--teal); width: 100%; font-size: 1rem; margin-bottom: 14px;">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              Tulis jurnal baru
+            </button>
+
+            <!-- Filter Mood -->
+            <div class="filter-row-add" role="group" aria-label="Filter mood jurnal">
+              <button type="button" class="filter-btn-add active" data-filter="all">Semua (<span
+                  id="cntAll">0</span>)</button>
+              <button type="button" class="filter-btn-add" data-filter="happy">Senang (<span
+                  id="cntHappy">0</span>)</button>
+              <button type="button" class="filter-btn-add" data-filter="neutral">Biasa saja (<span
+                  id="cntNeutral">0</span>)</button>
+              <button type="button" class="filter-btn-add" data-filter="sad">Sedih (<span id="cntSad">0</span>)</button>
+            </div>
+          </div>
+
+          <!-- Grid Jurnal Tersimpan (2-3 kolom di Desktop) -->
+          <div id="savedJournalsList" class="saved-journals-grid">
+            <div style="font-size: 0.92rem; text-align: center; padding: 32px 0; grid-column: 1 / -1;">Belum ada jurnal
+              tersimpan. Mulai tulis sekarang!</div>
+          </div>
+        </div>
+
+        <!-- ================= LAYAR 4: STATISTIK (#stats) ================= -->
+        <div id="viewStats" class="screen-view hidden">
+          <h1 style="font-size: 1.6rem; font-weight: 700; margin: 0 0 20px;">Statistik Mood</h1>
+
+          <div class="stats-layout">
+            <!-- Grafik Batang 7 Hari Terakhir (Lebar di Atas) -->
+            <div class="neo-card card-white">
+              <div class="card-heading">
+                <span>Aktivitas 7 hari terakhir</span>
+              </div>
+              <div id="statsBarChartSvgContainer" style="margin-top: 10px; width: 100%; overflow-x: auto;"></div>
+            </div>
+
+            <!-- Subgrid: Distribusi & 4 Petak Angka Berdampingan -->
+            <div class="stats-subgrid">
+              <div class="neo-card card-white" style="height: 100%;">
+                <div class="card-heading">
+                  <span>Distribusi mood</span>
+                </div>
+                <div class="prob-bar-neo">
+                  <div class="prob-bar-row">
+                    <span>Senang</span>
+                    <div class="prob-bar-track">
+                      <div id="distBarHappy" class="prob-bar-fill" style="background: var(--mood-happy); width: 0%;">
+                      </div>
+                    </div>
+                    <span id="distPctHappy">0%</span>
+                  </div>
+                  <div class="prob-bar-row">
+                    <span>Biasa</span>
+                    <div class="prob-bar-track">
+                      <div id="distBarNeutral" class="prob-bar-fill"
+                        style="background: var(--mood-neutral); width: 0%;"></div>
+                    </div>
+                    <span id="distPctNeutral">0%</span>
+                  </div>
+                  <div class="prob-bar-row">
+                    <span>Sedih</span>
+                    <div class="prob-bar-track">
+                      <div id="distBarSad" class="prob-bar-fill" style="background: var(--mood-sad); width: 0%;"></div>
+                    </div>
+                    <span id="distPctSad">0%</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="stat-quad-grid">
+                <div class="neo-card card-yellow" style="padding: 16px; margin: 0;">
+                  <div style="font-size: 0.8rem; font-weight: 700;">Total entri</div>
+                  <div id="statTotalEntries" style="font-size: 2rem; font-weight: 700; margin-top: 4px;">0</div>
+                </div>
+                <div class="neo-card card-mint" style="padding: 16px; margin: 0;">
+                  <div style="font-size: 0.8rem; font-weight: 700;">Streak hari</div>
+                  <div id="statStreakDays" style="font-size: 1.8rem; font-weight: 700; margin-top: 4px;">0 hari</div>
+                </div>
+                <div class="neo-card card-orange" style="padding: 16px; margin: 0;">
+                  <div style="font-size: 0.8rem; font-weight: 700;">% Mood positif</div>
+                  <div id="statPosRate" style="font-size: 2rem; font-weight: 700; margin-top: 4px;">0%</div>
+                </div>
+                <div class="neo-card card-teal" style="padding: 16px; margin: 0;">
+                  <div style="font-size: 0.8rem; font-weight: 700;">Mood terbanyak</div>
+                  <div id="statTopMood" style="font-size: 1.25rem; font-weight: 700; margin-top: 8px;">-</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= LAYAR 5: PROFILE (#profile) ================= -->
+        <div id="viewProfile" class="screen-view hidden">
+          <h1 style="font-size: 1.6rem; font-weight: 700; margin: 0 0 20px;">Profil Pengguna</h1>
+
+          <div class="profile-layout">
+            <!-- Kolom Kiri: Profil & Petak Ringkas -->
+            <div style="display: flex; flex-direction: column; gap: 18px;">
+              <div class="neo-card card-orange">
+                <div style="display: flex; gap: 16px; align-items: center; margin-bottom: 16px;">
+                  <div class="avatar-badge" id="profileBigAvatar"
+                    style="width: 60px; height: 60px; font-size: 1.5rem; border-radius: 50%; background: var(--yellow); border: var(--border-thick); box-shadow: var(--shadow-neo-sm); display: grid; place-items: center; font-weight: 700;">
+                    JM</div>
+                  <div style="flex: 1;">
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                      <span id="profileDisplayName" style="font-size: 1.25rem; font-weight: 700;">Sahabat Jurnal</span>
+                      <button type="button" id="btnEditProfileName"
+                        style="background: var(--yellow); border: var(--border-med); border-radius: 8px; padding: 4px 10px; font-size: 0.78rem; min-height: 30px; box-shadow: 1px 1px 0 var(--ink);">Ubah</button>
+                    </div>
+                    <div id="profileJoinedDate"
+                      style="font-size: 0.82rem; font-weight: 600; color: #3A3A3A; margin-top: 3px;">Bergabung sejak
+                      hari ini</div>
+                  </div>
+                </div>
+
+                <div
+                  style="background: var(--white); border: var(--border-med); border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                  <span style="font-size: 0.88rem; font-weight: 700;">Tingkat Jurnal:</span>
+                  <span id="profileLevelBadge" class="mood-pill pill-happy">Pemula (Level 1)</span>
+                </div>
+              </div>
+
+              <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;">
+                <div class="stat-box-sm">
+                  <div class="stat-val-sm" id="profStatTotal">0</div>
+                  <div class="stat-lbl-sm">Jurnal</div>
+                </div>
+                <div class="stat-box-sm">
+                  <div class="stat-val-sm" id="profStatStreak">0</div>
+                  <div class="stat-lbl-sm">Streak</div>
+                </div>
+                <div class="stat-box-sm">
+                  <div class="stat-val-sm" id="profStatPos">0%</div>
+                  <div class="stat-lbl-sm">Positif</div>
+                </div>
+                <div class="stat-box-sm">
+                  <div class="stat-val-sm" id="profStatBadgesCount">0/5</div>
+                  <div class="stat-lbl-sm">Lencana</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Kolom Kanan: Lencana & Ekspor CSV -->
+            <div style="display: flex; flex-direction: column; gap: 18px;">
+              <div class="neo-card card-white">
+                <div class="card-heading">
+                  <span>Lencana pencapaian</span>
+                </div>
+                <div class="badge-grid-profile" id="badgesProfileContainer"></div>
+              </div>
+
+              <button type="button" id="btnExportCsv" class="btn"
+                style="background: var(--teal); width: 100%; font-size: 0.95rem;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                Ekspor riwayat (CSV)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= LAYAR 3: TULIS JURNAL (INLINE DESKTOP, OVERLAY HP) ================= -->
+        <div id="writerOverlay" class="writer-view hidden" role="dialog" aria-modal="true"
+          aria-labelledby="writerHeaderTitle">
+          <div class="writer-header-bar">
+            <button type="button" id="btnCloseWriter" class="btn-back-link">
+              ← Kembali ke daftar
+            </button>
+            <span id="writerHeaderTitle" style="font-weight: 700; font-size: 1.1rem;">Tulis Jurnal</span>
+          </div>
+
+          <div class="writer-body-grid">
+            <!-- Panel Kiri: Pilihan Sumber & Halaman Buku Catatan -->
+            <div>
+              <!-- Pilihan Sumber Mood -->
+              <div class="neo-card card-white" style="padding: 16px;">
+                <div style="font-size: 0.88rem; font-weight: 700; margin-bottom: 8px;">Pilihan sumber mood:</div>
+                <div class="source-tabs-row" role="tablist">
+                  <button type="button" id="tabSourceFace" class="source-tab-btn" role="tab" aria-selected="false">Dari
+                    foto wajah</button>
+                  <button type="button" id="tabSourceNote" class="source-tab-btn active" role="tab"
+                    aria-selected="true">Dari catatan</button>
+                </div>
+
+                <!-- Foto Wajah -->
+                <div id="sourceFaceWrap" class="hidden">
+                  <div class="media-box-container">
+                    <div class="stage-preview-area" id="stageArea">
+                      <div id="photoPlaceholderTxt" style="font-size: 0.85rem; color: #666; padding: 12px;">
+                        Pilih foto wajah atau buka kamera depan.
+                      </div>
+                      <img id="photoPreviewImg" class="hidden" alt="Pratinjau foto wajah">
+                      <video id="videoCam" class="hidden" autoplay playsinline muted></video>
+                    </div>
+                    <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
+                      <button type="button" id="btnChoosePhoto" class="btn"
+                        style="background: var(--white); font-size: 0.82rem; padding: 6px 12px; min-height: 40px;">Pilih
+                        foto</button>
+                      <button type="button" id="btnToggleCam" class="btn"
+                        style="background: var(--white); font-size: 0.82rem; padding: 6px 12px; min-height: 40px;">Buka
+                        kamera</button>
+                      <button type="button" id="btnSnapCam" class="btn hidden"
+                        style="background: var(--yellow); font-size: 0.82rem; padding: 6px 12px; min-height: 40px;">Ambil
+                        foto</button>
+                      <input type="file" id="filePhotoInput" accept="image/*" class="hidden">
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Dari Catatan -->
+                <div id="sourceNoteWrap">
+                  <button type="button" id="btnAnalyzeNoteOnly" class="btn"
+                    style="background: var(--yellow); width: 100%; font-size: 0.92rem;">
+                    Baca mood dari catatan
+                  </button>
+                </div>
+              </div>
+
+              <div class="notebook-window">
+                <div class="notebook-topbar">
+                  <div class="window-dots" aria-hidden="true">
+                    <div class="window-dot dot-red"></div>
+                    <div class="window-dot dot-yellow"></div>
+                    <div class="window-dot dot-green"></div>
+                  </div>
+                  <button type="button" id="btnAnalyzeSaveTop" class="btn"
+                    style="background: var(--teal); padding: 8px 16px; font-size: 0.88rem; min-height: 38px;">
+                    Simpan & analisis
+                  </button>
+                </div>
+
+                <div class="notebook-paper">
+                  <div class="notebook-title-row">
+                    <h2 class="notebook-title">Jurnal baru</h2>
+                    <span class="notebook-date" id="writerCurrentDate"></span>
+                  </div>
+
+                  <!-- SATU-SATUNYA TEXTAREA CATATAN -->
+                  <textarea id="note" maxlength="2000"
+                    placeholder="Apa yang sedang kamu pikirkan atau rasakan hari ini? Ketik minimal 15 karakter untuk membaca mood dan refleksi..."></textarea>
+                </div>
+              </div>
+
+              <div id="writerErrMsg" class="neo-card card-yellow hidden"
+                style="padding: 12px; font-size: 0.9rem; font-weight: 600;" role="alert"></div>
+            </div>
+
+            <!-- Panel Kanan: Hasil Analisis & Refleksi -->
+            <div>
+              <!-- State Kosong Panel Kanan (Sebelum Ada Analisis di Desktop) -->
+              <div id="writerEmptyState" class="neo-card card-white" style="text-align: center; padding: 40px 24px;">
+                <div style="font-size: 2.2rem; margin-bottom: 12px;">📝</div>
+                <h3 style="margin: 0 0 8px; font-size: 1.2rem;">Menunggu Analisis</h3>
+                <p style="margin: 0; font-size: 0.9rem; color: #555;">
+                  Tuliskan ceritamu di sebelah kiri dan klik <strong>Simpan & analisis</strong> untuk membaca mood dan
+                  mendapatkan refleksi harian.
+                </p>
+              </div>
+
+              <!-- Kartu Hasil Analisis -->
+              <div id="analysisResultCard" class="result-neo-card hidden">
+                <div
+                  style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                  <span style="font-size: 0.9rem; font-weight: 700;">Hasil Pembacaan Mood:</span>
+                  <span id="resMoodBadge" class="mood-pill pill-happy">Senang ☀️</span>
+                </div>
+
+                <div id="resMoodChangedInfo" class="hidden"
+                  style="margin-top: 8px; font-size: 0.8rem; font-weight: 700; color: #4338ca; background: #EEF2FF; border: 1.5px solid #6366F1; padding: 4px 10px; border-radius: 8px; display: inline-block;">
+                  Kamu mengubah hasil model
+                </div>
+
+                <div id="resLowConfAlert" class="hidden"
+                  style="margin-top: 8px; font-size: 0.8rem; font-weight: 600; color: #92400E; background: #FEF3C7; border: 1.5px solid #F59E0B; padding: 6px 10px; border-radius: 8px;">
+                  Keyakinan model di bawah 50%. Kamu dapat mengoreksi mood di bawah.
+                </div>
+
+                <div class="prob-bar-neo">
+                  <div class="prob-bar-row">
+                    <span>Senang</span>
+                    <div class="prob-bar-track">
+                      <div id="resBarHappy" class="prob-bar-fill" style="background: var(--mood-happy); width: 0%;">
+                      </div>
+                    </div>
+                    <span id="resPctHappy">0%</span>
+                  </div>
+                  <div class="prob-bar-row">
+                    <span>Biasa</span>
+                    <div class="prob-bar-track">
+                      <div id="resBarNeutral" class="prob-bar-fill" style="background: var(--mood-neutral); width: 0%;">
+                      </div>
+                    </div>
+                    <span id="resPctNeutral">0%</span>
+                  </div>
+                  <div class="prob-bar-row">
+                    <span>Sedih</span>
+                    <div class="prob-bar-track">
+                      <div id="resBarSad" class="prob-bar-fill" style="background: var(--mood-sad); width: 0%;"></div>
+                    </div>
+                    <span id="resPctSad">0%</span>
+                  </div>
+                </div>
+
+                <!-- 3 Chip Koreksi Mood -->
+                <div style="margin-top: 12px;">
+                  <div style="font-size: 0.82rem; font-weight: 700; margin-bottom: 6px;">Koreksi mood:</div>
+                  <div class="chips-row-neo" role="group" aria-label="Koreksi mood">
+                    <button type="button" class="chip-neo" data-mood="happy" aria-pressed="false">☀️ Senang</button>
+                    <button type="button" class="chip-neo" data-mood="neutral" aria-pressed="false">🍃 Biasa
+                      saja</button>
+                    <button type="button" class="chip-neo" data-mood="sad" aria-pressed="false">🌧️ Sedih</button>
+                  </div>
+                </div>
+
+                <!-- Kotak Kuning Refleksi -->
+                <div id="writerRefleksiBox" class="refleksi-card-box hidden" aria-live="polite">
+                  <div class="refleksi-badge-title">
+                    <span>Refleksi</span>
+                  </div>
+                  <p id="writerRefleksiText" class="refleksi-text-p"></p>
+                </div>
+
+                <button type="button" id="btnSaveToJournal" class="btn"
+                  style="background: var(--orange); width: 100%; margin-top: 18px; font-size: 1rem;">
+                  Simpan ke jurnal
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- MODAL KONFIRMASI HAPUS -->
+  <div id="modalConfirmDelete" class="modal-neo-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="modalDelTitle">
+    <div class="modal-neo-box">
+      <h3 id="modalDelTitle">Hapus Jurnal?</h3>
+      <p>Catatan ini akan dihapus dari riwayat jurnal dan tidak dapat dikembalikan.</p>
+      <div class="modal-neo-actions">
+        <button type="button" id="btnCancelDelete" class="btn" style="background: var(--white);">Batal</button>
+        <button type="button" id="btnConfirmDelete" class="btn" style="background: #EF4444; color: #fff;">Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT NAMA PROFIL -->
+  <div id="modalEditName" class="modal-neo-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="modalEditTitle">
+    <div class="modal-neo-box">
+      <h3 id="modalEditTitle">Ubah Nama Profil</h3>
+      <input type="text" id="inputProfileName" maxlength="30"
+        style="width: 100%; padding: 12px; border: var(--border-med); border-radius: 8px; font-family: var(--font-ui); font-size: 1rem; margin-bottom: 16px; box-sizing: border-box;"
+        placeholder="Nama kamu">
+      <div class="modal-neo-actions">
+        <button type="button" id="btnCancelEditName" class="btn" style="background: var(--white);">Batal</button>
+        <button type="button" id="btnSaveEditName" class="btn" style="background: var(--yellow);">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toastBox" class="toast-neo hidden" role="status" aria-live="polite">Tersimpan</div>
+
+  <script>
+    // ==========================================
+    // KONSTANTA & INISIALISASI
+    // ==========================================
+    const NAME = { happy: "Senang", neutral: "Biasa saja", sad: "Sedih" };
+    const EMOJI = { happy: "☀️", neutral: "🍃", sad: "🌧️" };
+    const BADGE_CLASS = { happy: "pill-happy", neutral: "pill-neutral", sad: "pill-sad" };
+
+    const $ = id => document.getElementById(id);
+
+    // STATE UTAMA APLIKASI
+    let selectedMood = null;         // Mood yang dipilih/sedang aktif
+    let originalModelMood = null;    // Mood asli hasil model
+    let lastAnalysisData = null;     // Data hasil /analyze atau /analyze_text
+    let allHistory = [];             // Cache riwayat dari server
+    let currentFilter = "all";       // Filter tab Add
+    let targetDeleteId = null;       // ID entri untuk dihapus
+    let activeSource = "note";       // "note" atau "face"
+    let camStream = null;            // Stream kamera
+    let chosenPhotoBlob = null;      // File foto yang dipilih
+    let isWriterOpen = false;        // Status modal/tampilan tulis
+
+    // Debounce Refleksi
+    let refleksiTimer = null;
+    let refleksiAbort = null;
+    let lastRefleksiText = "";
+
+    // ==========================================
+    // RUTE HASH & NAVIGASI TAB
+    // ==========================================
+    const TAB_ROUTES = ["#home", "#add", "#stats", "#profile"];
+
+    function renderCurrentTab() {
+      let hash = window.location.hash || "#home";
+      if (!TAB_ROUTES.includes(hash)) hash = "#home";
+
+      if (!isWriterOpen) {
+        $("viewHome").classList.toggle("hidden", hash !== "#home");
+        $("viewAdd").classList.toggle("hidden", hash !== "#add");
+        $("viewStats").classList.toggle("hidden", hash !== "#stats");
+        $("viewProfile").classList.toggle("hidden", hash !== "#profile");
+      }
+
+      const navIds = { "#home": "navHome", "#add": "navAdd", "#stats": "navStats", "#profile": "navProfile" };
+      Object.keys(navIds).forEach(route => {
+        const el = $(navIds[route]);
+        if (el) {
+          const isActive = route === hash;
+          el.classList.toggle("active", isActive);
+          if (isActive) {
+            el.setAttribute("aria-current", "page");
+          } else {
+            el.removeAttribute("aria-current");
+          }
+        }
+      });
+
+      if (hash === "#home") renderHomeView();
+      if (hash === "#add") renderSavedJournals();
+      if (hash === "#stats") renderStatsView();
+      if (hash === "#profile") renderProfileView();
+    }
+
+    window.addEventListener("hashchange", () => {
+      if (isWriterOpen) closeWriterView();
+      renderCurrentTab();
+    });
+
+    $("btnOpenProfileAvatar").onclick = () => window.location.hash = "#profile";
+
+    // ==========================================
+    // LAYAR TULIS JURNAL (WRITER VIEW)
+    // ==========================================
+    function openWriterView() {
+      isWriterOpen = true;
+      $("writerOverlay").classList.remove("hidden");
+
+      // Di desktop & mobile, sembunyikan view tab lain agar fokus menulis
+      $("viewHome").classList.add("hidden");
+      $("viewAdd").classList.add("hidden");
+      $("viewStats").classList.add("hidden");
+      $("viewProfile").classList.add("hidden");
+
+      const now = new Date();
+      const dateStr = now.toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+      $("writerCurrentDate").textContent = dateStr;
+      sayWriterError("");
+    }
+
+    function closeWriterView() {
+      isWriterOpen = false;
+      $("writerOverlay").classList.add("hidden");
+      stopCam();
+      renderCurrentTab();
+    }
+
+    $("btnHomeMoodToday").onclick = openWriterView;
+    $("btnOpenWriterAdd").onclick = openWriterView;
+    $("btnCloseWriter").onclick = closeWriterView;
+
+    // Sumber mood: Foto Wajah vs Catatan
+    $("tabSourceFace").onclick = () => {
+      activeSource = "face";
+      $("tabSourceFace").classList.add("active");
+      $("tabSourceFace").setAttribute("aria-selected", "true");
+      $("tabSourceNote").classList.remove("active");
+      $("tabSourceNote").setAttribute("aria-selected", "false");
+      $("sourceFaceWrap").classList.remove("hidden");
+      $("sourceNoteWrap").classList.add("hidden");
+    };
+
+    $("tabSourceNote").onclick = () => {
+      activeSource = "note";
+      $("tabSourceNote").classList.add("active");
+      $("tabSourceNote").setAttribute("aria-selected", "true");
+      $("tabSourceFace").classList.remove("active");
+      $("tabSourceFace").setAttribute("aria-selected", "false");
+      $("sourceFaceWrap").classList.add("hidden");
+      $("sourceNoteWrap").classList.remove("hidden");
+      stopCam();
+    };
+
+    function sayWriterError(msg) {
+      const el = $("writerErrMsg");
+      el.textContent = msg || "";
+      el.classList.toggle("hidden", !msg);
+    }
+
+    // Kontrol Kamera & Foto
+    function stopCam() {
+      if (camStream) {
+        camStream.getTracks().forEach(t => t.stop());
+        camStream = null;
+      }
+      $("videoCam").classList.add("hidden");
+      $("btnSnapCam").classList.add("hidden");
+      $("btnToggleCam").textContent = "Buka kamera";
+    }
+
+    $("btnChoosePhoto").onclick = () => $("filePhotoInput").click();
+    $("filePhotoInput").onchange = e => {
+      const f = e.target.files[0];
+      if (f) {
+        stopCam();
+        chosenPhotoBlob = f;
+        $("photoPlaceholderTxt").classList.add("hidden");
+        $("photoPreviewImg").src = URL.createObjectURL(f);
+        $("photoPreviewImg").classList.remove("hidden");
+      }
+      e.target.value = "";
+    };
+
+    $("btnToggleCam").onclick = async () => {
+      if (camStream) {
+        stopCam();
+        return;
+      }
+      sayWriterError("");
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+        $("videoCam").srcObject = camStream;
+        $("photoPlaceholderTxt").classList.add("hidden");
+        $("photoPreviewImg").classList.add("hidden");
+        $("videoCam").classList.remove("hidden");
+        $("btnSnapCam").classList.remove("hidden");
+        $("btnToggleCam").textContent = "Tutup kamera";
+      } catch (err) {
+        sayWriterError("Kamera tidak dapat dibuka. Izinkan akses kamera atau pilih file foto.");
+      }
+    };
+
+    $("btnSnapCam").onclick = () => {
+      const v = $("videoCam");
+      const c = document.createElement("canvas");
+
+      // Gunakan lebar dan tinggi asli dari video
+      c.width = v.videoWidth;
+      c.height = v.videoHeight;
+
+      // Gambar keseluruhan frame video ke canvas tanpa dipotong
+      c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+
+      c.toBlob(blob => {
+        stopCam();
+        chosenPhotoBlob = blob;
+        $("photoPreviewImg").src = URL.createObjectURL(blob);
+        $("photoPreviewImg").classList.remove("hidden");
+      }, "image/jpeg", 0.92);
+    };
+
+    // ==========================================
+    // ANALISIS MOOD & STATE selectedMood
+    // ==========================================
+    function updateSelectedMoodUI() {
+      if (!selectedMood) return;
+
+      const badge = $("resMoodBadge");
+      badge.className = `mood-pill ${BADGE_CLASS[selectedMood] || "pill-neutral"}`;
+      badge.textContent = `${NAME[selectedMood]} ${EMOJI[selectedMood]}`;
+
+      if (originalModelMood && selectedMood !== originalModelMood) {
+        $("resMoodChangedInfo").classList.remove("hidden");
+      } else {
+        $("resMoodChangedInfo").classList.add("hidden");
+      }
+
+      document.querySelectorAll(".chip-neo").forEach(chip => {
+        const isMatched = chip.dataset.mood === selectedMood;
+        chip.setAttribute("aria-pressed", isMatched);
+      });
+    }
+
+    // 3 Chip Koreksi Mood
+    document.querySelectorAll(".chip-neo").forEach(chip => {
+      chip.onclick = () => {
+        const m = chip.dataset.mood;
+        if (!m) return;
+        selectedMood = m;
+        updateSelectedMoodUI();
+
+        if ($("note").value.trim().length >= 15) {
+          triggerRefleksiFetch(true);
+        }
+      };
+    });
+
+    function applyModelResult(data) {
+      lastAnalysisData = data;
+      originalModelMood = data.emotion;
+      selectedMood = data.emotion;
+
+      updateSelectedMoodUI();
+
+      const pct = Math.round((data.confidence || 0) * 100);
+      $("resLowConfAlert").classList.toggle("hidden", pct >= 50);
+
+      const probs = data.probabilities || {};
+      const pH = Math.round((probs.happy || 0) * 100);
+      const pN = Math.round((probs.neutral || 0) * 100);
+      const pS = Math.round((probs.sad || 0) * 100);
+
+      $("resBarHappy").style.width = pH + "%";
+      $("resPctHappy").textContent = pH + "%";
+
+      $("resBarNeutral").style.width = pN + "%";
+      $("resPctNeutral").textContent = pN + "%";
+
+      $("resBarSad").style.width = pS + "%";
+      $("resPctSad").textContent = pS + "%";
+
+      $("writerEmptyState").classList.add("hidden");
+      $("analysisResultCard").classList.remove("hidden");
+
+      if ($("note").value.trim().length >= 15) {
+        triggerRefleksiFetch(true);
+      }
+    }
+
+    async function executeAnalyzeNote() {
+      const noteText = $("note").value.trim();
+      sayWriterError("");
+      if (!noteText) {
+        sayWriterError("Catatan masih kosong. Tulis beberapa kalimat cerita terlebih dahulu.");
+        return false;
+      }
+
+      const btn = $("btnAnalyzeNoteOnly");
+      const topBtn = $("btnAnalyzeSaveTop");
+      btn.disabled = topBtn.disabled = true;
+      btn.textContent = topBtn.textContent = "Menganalisis...";
+
+      try {
+        const res = await fetch("/analyze_text", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: noteText })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          sayWriterError(data.error || "Gagal menganalisis catatan.");
+          return false;
+        }
+        applyModelResult(data);
+        return true;
+      } catch (err) {
+        sayWriterError("Server tidak merespons. Periksa sambungan server.");
+        return false;
+      } finally {
+        btn.disabled = topBtn.disabled = false;
+        btn.textContent = "Baca mood dari catatan";
+        topBtn.textContent = "Simpan & analisis";
+      }
+    }
+
+    async function executeAnalyzePhoto() {
+      sayWriterError("");
+      if (!chosenPhotoBlob) {
+        sayWriterError("Belum ada foto. Pilih foto dari galeri atau ambil dari kamera.");
+        return false;
+      }
+
+      const topBtn = $("btnAnalyzeSaveTop");
+      topBtn.disabled = true;
+      topBtn.textContent = "Menganalisis...";
+
+      const fd = new FormData();
+      fd.append("image", chosenPhotoBlob, "foto.jpg");
+
+      try {
+        const res = await fetch("/analyze", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) {
+          sayWriterError(data.error || "Gagal menganalisis foto.");
+          return false;
+        }
+        applyModelResult(data);
+        return true;
+      } catch (err) {
+        sayWriterError("Server tidak merespons. Periksa sambungan server.");
+        return false;
+      } finally {
+        topBtn.disabled = false;
+        topBtn.textContent = "Simpan & analisis";
+      }
+    }
+
+    $("btnAnalyzeNoteOnly").onclick = executeAnalyzeNote;
+
+    $("btnAnalyzeSaveTop").onclick = async () => {
+      if (activeSource === "note") {
+        await executeAnalyzeNote();
+      } else {
+        await executeAnalyzePhoto();
+      }
+    };
+
+    // ==========================================
+    // PARAGRAF REFLEKSI (DEBOUNCE 900MS & CRC32)
+    // ==========================================
+    $("note").addEventListener("input", () => {
+      const text = $("note").value.trim();
+      if (text.length < 15) {
+        $("writerRefleksiBox").classList.add("hidden");
+        return;
+      }
+
+      if (refleksiTimer) clearTimeout(refleksiTimer);
+      if (refleksiAbort) refleksiAbort.abort();
+
+      refleksiTimer = setTimeout(() => {
+        triggerRefleksiFetch(false);
+      }, 900);
+    });
+
+    async function triggerRefleksiFetch(force) {
+      const text = $("note").value.trim();
+      if (text.length < 15) {
+        $("writerRefleksiBox").classList.add("hidden");
+        return;
+      }
+
+      if (!force && text === lastRefleksiText && !$("writerRefleksiBox").classList.contains("hidden")) {
+        return;
+      }
+
+      refleksiAbort = new AbortController();
+      try {
+        const res = await fetch("/refleksi", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: text,
+            emotion: selectedMood
+          }),
+          signal: refleksiAbort.signal
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        lastRefleksiText = text;
+
+        $("writerRefleksiText").textContent = data.refleksi || data.quote || "";
+        $("writerRefleksiBox").classList.remove("hidden");
+      } catch (err) { }
+    }
+
+    // ==========================================
+    // SIMPAN KE JURNAL (/save)
+    // ==========================================
+    $("btnSaveToJournal").onclick = async () => {
+      if (!selectedMood) {
+        sayWriterError("Mood belum terdeteksi. Silakan analisis terlebih dahulu.");
+        return;
+      }
+
+      const btn = $("btnSaveToJournal");
+      btn.disabled = true;
+
+      const confVal = lastAnalysisData ? (lastAnalysisData.confidence || 0.8) : 0.8;
+      const payload = {
+        emotion: selectedMood,
+        confidence: confVal,
+        catatan: $("note").value.trim()
+      };
+
+      try {
+        const res = await fetch("/save", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const d = await res.json();
+        if (!res.ok) {
+          sayWriterError(d.error || "Gagal menyimpan jurnal.");
+          return;
+        }
+
+        showToast("Tersimpan");
+
+        // Reset Form Writer
+        $("note").value = "";
+        $("writerRefleksiBox").classList.add("hidden");
+        $("analysisResultCard").classList.add("hidden");
+        $("writerEmptyState").classList.remove("hidden");
+        lastRefleksiText = "";
+        selectedMood = null;
+        originalModelMood = null;
+        lastAnalysisData = null;
+        chosenPhotoBlob = null;
+        $("photoPreviewImg").classList.add("hidden");
+        $("photoPlaceholderTxt").classList.remove("hidden");
+
+        closeWriterView();
+        window.location.hash = "#add";
+        await loadHistoryFromServer();
+      } catch (err) {
+        sayWriterError("Gagal menghubungi server saat menyimpan.");
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    function showToast(text) {
+      const t = $("toastBox");
+      t.textContent = text;
+      t.classList.remove("hidden");
+      setTimeout(() => t.classList.add("hidden"), 3000);
+    }
+
+    // ==========================================
+    // MEMUAT RIWAYAT DARI SERVER
+    // ==========================================
+    async function loadHistoryFromServer() {
+      try {
+        const res = await fetch("/history");
+        allHistory = await res.json();
+        renderHomeView();
+        renderSavedJournals();
+        renderStatsView();
+        renderProfileView();
+      } catch (err) { }
+    }
+
+    // ==========================================
+    // RENDER VIEW HOME (#home)
+    // ==========================================
+    function renderHomeView() {
+      const profileName = localStorage.getItem("journal_profile_name") || "Sahabat Jurnal";
+      const firstWord = profileName.split(" ")[0];
+      $("homeGreeting").textContent = `Hai, ${firstWord} 👋`;
+      const initials = profileName.split(" ").map(w => w[0]).join("").substring(0, 2).toUpperCase() || "JM";
+      $("btnOpenProfileAvatar").textContent = initials;
+      $("profileBigAvatar").textContent = initials;
+      $("profileDisplayName").textContent = profileName;
+
+      const now = new Date();
+      const dateStr = now.toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short" });
+      $("homeTodayDate").textContent = `Hari ini • ${dateStr}`;
+
+      const dayNum = String(now.getDate()).padStart(2, "0");
+      const todayEntry = allHistory.find(r => r.tanggal && r.tanggal.startsWith(dayNum));
+
+      if (todayEntry) {
+        $("homeTodayBadge").className = `mood-pill ${BADGE_CLASS[todayEntry.emotion] || "pill-neutral"}`;
+        $("homeTodayBadge").textContent = `${NAME[todayEntry.emotion]} ${EMOJI[todayEntry.emotion]}`;
+        $("homeTodayBadge").classList.remove("hidden");
+        $("homeTodayStatus").textContent = todayEntry.catatan
+          ? `"${todayEntry.catatan.substring(0, 70)}${todayEntry.catatan.length > 70 ? '...' : ''}"`
+          : `Sudah mencatat mood ${NAME[todayEntry.emotion]} hari ini.`;
+      } else {
+        $("homeTodayBadge").classList.add("hidden");
+        $("homeTodayStatus").textContent = "Kamu belum mencatat mood hari ini. Tuliskan ceritamu sekarang!";
+      }
+
+      const totalEntries = allHistory.length;
+      $("homeStatEntries").textContent = totalEntries;
+      const happyCount = allHistory.filter(r => r.emotion === "happy").length;
+      const posPct = totalEntries > 0 ? Math.round((happyCount / totalEntries) * 100) : 0;
+      $("homeStatPosPct").textContent = `${posPct}%`;
+
+      const uniqueDates = new Set(allHistory.map(r => r.tanggal ? r.tanggal.split(",")[0].trim() : ""));
+      const activeDays = Math.min(uniqueDates.size, 7);
+      $("homeStatDays").textContent = `${activeDays}/7`;
+
+      const container = $("homeRecentEntriesList");
+      container.innerHTML = "";
+      const recent = allHistory.slice(0, 3);
+      if (!recent.length) {
+        container.innerHTML = '<div style="font-size: 0.88rem; font-style: italic; padding: 12px 0;">Belum ada jurnal tersimpan.</div>';
+        return;
+      }
+
+      recent.forEach(item => {
+        const row = document.createElement("div");
+        row.style.cssText = "background: #FFFFFF; border: 2px solid #1A1A1A; border-radius: 10px; padding: 10px 14px; margin-top: 10px; box-shadow: 2px 2px 0 #1A1A1A; overflow-wrap: anywhere;";
+
+        const top = document.createElement("div");
+        top.style.cssText = "display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; gap: 8px;";
+
+        const pill = document.createElement("span");
+        pill.className = `mood-pill ${BADGE_CLASS[item.emotion] || "pill-neutral"}`;
+        pill.style.cssText = "font-size: 0.78rem; padding: 2px 8px;";
+        pill.textContent = `${NAME[item.emotion]} ${EMOJI[item.emotion]}`;
+
+        const dateSpan = document.createElement("span");
+        dateSpan.style.cssText = "font-size: 0.78rem; font-weight: 600; color: #555;";
+        dateSpan.textContent = item.tanggal;
+
+        top.append(pill, dateSpan);
+        row.appendChild(top);
+
+        if (item.catatan) {
+          const p = document.createElement("div");
+          p.style.cssText = "font-family: var(--font-mono); font-size: 0.88rem; color: #1A1A1A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;";
+          p.textContent = item.catatan;
+          row.appendChild(p);
+        }
+        container.appendChild(row);
+      });
+    }
+
+    // ==========================================
+    // RENDER VIEW ADD (#add) & DAFTAR JURNAL
+    // ==========================================
+    document.querySelectorAll(".filter-btn-add").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".filter-btn-add").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentFilter = btn.dataset.filter;
+        renderSavedJournals();
+      };
+    });
+
+    function renderSavedJournals() {
+      $("cntAll").textContent = allHistory.length;
+      $("cntHappy").textContent = allHistory.filter(r => r.emotion === "happy").length;
+      $("cntNeutral").textContent = allHistory.filter(r => r.emotion === "neutral").length;
+      $("cntSad").textContent = allHistory.filter(r => r.emotion === "sad").length;
+
+      const container = $("savedJournalsList");
+      container.innerHTML = "";
+
+      let list = allHistory;
+      if (currentFilter !== "all") {
+        list = allHistory.filter(r => r.emotion === currentFilter);
+      }
+
+      if (!list.length) {
+        container.innerHTML = '<div style="font-size: 0.95rem; text-align: center; padding: 32px 0; grid-column: 1 / -1;">Tidak ada jurnal untuk kategori ini.</div>';
+        return;
+      }
+
+      list.forEach(item => {
+        const card = document.createElement("div");
+        card.className = "entry-card-item";
+
+        const header = document.createElement("div");
+        header.className = "entry-card-header";
+
+        const pill = document.createElement("span");
+        pill.className = `mood-pill ${BADGE_CLASS[item.emotion] || "pill-neutral"}`;
+        pill.textContent = `${NAME[item.emotion]} ${EMOJI[item.emotion]}`;
+
+        const rightHead = document.createElement("div");
+        rightHead.style.cssText = "display: flex; align-items: center; gap: 8px;";
+
+        const dt = document.createElement("span");
+        dt.className = "entry-date-txt";
+        dt.textContent = item.tanggal;
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn-del-entry";
+        delBtn.setAttribute("aria-label", "Hapus entri jurnal ini");
+        delBtn.title = "Hapus entri ini";
+        delBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
+        delBtn.onclick = () => openDeleteModal(item.id);
+
+        rightHead.append(dt, delBtn);
+        header.append(pill, rightHead);
+        card.appendChild(header);
+
+        if (item.catatan) {
+          const p = document.createElement("p");
+          p.className = "entry-catatan-txt";
+          p.textContent = item.catatan;
+          card.appendChild(p);
+
+          const refBox = document.createElement("div");
+          refBox.className = "refleksi-card-box";
+
+          const refHead = document.createElement("div");
+          refHead.className = "refleksi-badge-title";
+          refHead.innerHTML = `<span>Refleksi</span>`;
+
+          const refTxt = document.createElement("p");
+          refTxt.className = "refleksi-text-p";
+          refTxt.textContent = computeDeterministicRefleksi(item.catatan, item.emotion);
+
+          refBox.append(refHead, refTxt);
+          card.appendChild(refBox);
+        }
+
+        container.appendChild(card);
+      });
+    }
+
+    // Helper Refleksi Deterministik di Frontend
+    const CRC_TABLE = (() => {
+      let c, table = [];
+      for (let n = 0; n < 256; n++) {
+        c = n;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        table[n] = c;
+      }
+      return table;
+    })();
+    function getCrc32(str) {
+      const bytes = new TextEncoder().encode(str);
+      let crc = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) {
+        crc = (crc >>> 8) ^ CRC_TABLE[(crc ^ bytes[i]) & 0xFF];
+      }
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    const REFLEKSI_DATA = {
+      pembuka: {
+        happy: [
+          "Membaca ceritamu hari ini ikut menghadirkan rasa hangat dan sukacita.",
+          "Senang sekali melihat energi positif yang begitu mengalir dalam harimu.",
+          "Kabar baik dan rasa bahagia seperti ini sungguh patut disyukuri dengan tulus.",
+          "Ada rasa lega dan kebahagiaan yang nyata terpancar dari apa yang kamu ceritakan.",
+          "Senyum yang kamu rasakan hari ini adalah anugerah indah yang layak dinikmati."
+        ],
+        neutral: [
+          "Harimu tampak berjalan tenang dan mengalir apa adanya tanpa gejolak berlebih.",
+          "Terkadang, hari yang biasa-biasa saja justru memberi jeda paling aman untuk bernapas.",
+          "Membaca catatanmu, suasananya terasa stabil dan terkendali dengan cukup baik.",
+          "Tidak semua hari harus penuh warna, ritme yang tenang pun punya kenyamanan tersendiri.",
+          "Ada ketenangan sederhana dan kedamaian dari caramu menjalani rutinitas hari ini."
+        ],
+        sad: [
+          "Terima kasih sudah berani menumpahkan apa yang terasa berat di hatimu hari ini.",
+          "Sangat wajar jika kamu merasa sedih atau lelah setelah apa yang baru saja kamu lewati.",
+          "Perasaan kecewa atau terluka yang kamu ceritakan ini sungguh bisa dimengerti.",
+          "Membaca tulisanmu, terasa betul bahwa hari ini bukan hari yang mudah untukmu.",
+          "Terkadang hal-hal tidak berjalan sesuai harapan, dan wajar sekali bila hatimu merasa pilu."
+        ]
+      },
+      penutup: {
+        happy: [
+          "Simpan rasa syukur ini baik-baik dan jadikan penyemangat untuk hari-hari ke depan.",
+          "Nikmati momen ini sepenuhnya, dan catat apa saja hal kecil yang membuatmu tersenyum hari ini.",
+          "Semoga kehangatan dan rasa bahagia ini bertahan lama menemani langkahmu selanjutnya.",
+          "Rayakan harimu dengan hal sederhana yang kamu sukai malam ini."
+        ],
+        neutral: [
+          "Cobalah seduh minuman hangat dan nikmati sisa harimu dengan santai.",
+          "Cukup jalani apa yang ada di depan mata satu per satu tanpa tergesa-gesa.",
+          "Semoga ketenangan ini terus menemanimu beristirahat malam nanti.",
+          "Luangkan sedikit waktu malam ini untuk hal kecil yang membuat hatimu merasa nyaman."
+        ],
+        sad: [
+          "Malam ini, lepaskan dulu tuntutan dunia dan beristirahatlah dengan lebih awal ya.",
+          "Tarik napas dalam-dalam, peluk dirimu sendiri, dan ingat kamu sudah melakukan yang terbaik hari ini.",
+          "Beri dirimu ruang untuk tenang, dan jika butuh, ceritakan apa yang mengganjal pada orang terpercaya.",
+          "Cukup lewati hari ini perlahan, esok hari selalu membawa kesempatan baru untuk pulih."
+        ]
+      }
+    };
+
+    function computeDeterministicRefleksi(text, mood) {
+      const lower = (text || "").toLowerCase();
+      if (lower.includes("bunuh diri") || lower.includes("ingin mati") || lower.includes("mengakhiri hidup") || lower.includes("menyakiti diri")) {
+        return "Aku mendengar betapa beratnya beban yang sedang kamu rasakan saat ini. Tolong jangan lalui ini sendirian. Kamu sangat berharga, dan ada tenaga profesional yang siap merangkulmu. Hubungi hotline kesehatan jiwa di 119 ekstensi 8 ya.";
+      }
+      const m = mood || "neutral";
+      const pList = REFLEKSI_DATA.pembuka[m] || REFLEKSI_DATA.pembuka.neutral;
+      const tList = REFLEKSI_DATA.penutup[m] || REFLEKSI_DATA.penutup.neutral;
+      const seed = getCrc32(lower.trim());
+      const p = pList[seed % pList.length];
+      const t = tList[(seed + 1) % tList.length];
+
+      let inti = "Menjalani hari dengan segala dinamika perasaan adalah bagian dari perjalananmu yang berharga.";
+      if (lower.includes("uang") || lower.includes("gaji") || lower.includes("dompet")) {
+        inti = m === "happy"
+          ? "Rasa tenang saat kebutuhan keuangan terkendali atau rezeki datang membawa kelapangan tersendiri."
+          : "Kondisi keuangan memang kadang memicu pikiran, namun situasi ini pasti dapat ditata kembali perlahan.";
+      } else if (lower.includes("dosen") || lower.includes("tugas") || lower.includes("skripsi") || lower.includes("ujian")) {
+        inti = m === "happy"
+          ? "Kerja kerasmu dalam belajar atau menyelesaikan tugas akhirnya berbuah kepuasan yang manis."
+          : "Teguran atau tumpukan tugas memang bisa membuat diri goyah, tapi jangan biarkan satu hari buruk menghapus usahamu.";
+      }
+      return `${p} ${inti} ${t}`;
+    }
+
+    // ==========================================
+    // RENDER VIEW STATISTIK (#stats)
+    // ==========================================
+    function renderStatsView() {
+      const total = allHistory.length;
+      $("statTotalEntries").textContent = total;
+
+      const counts = { happy: 0, neutral: 0, sad: 0 };
+      allHistory.forEach(r => { if (counts[r.emotion] !== undefined) counts[r.emotion]++; });
+
+      const happyPct = total > 0 ? Math.round((counts.happy / total) * 100) : 0;
+      const neutralPct = total > 0 ? Math.round((counts.neutral / total) * 100) : 0;
+      const sadPct = total > 0 ? Math.round((counts.sad / total) * 100) : 0;
+
+      $("distBarHappy").style.width = happyPct + "%";
+      $("distPctHappy").textContent = `${counts.happy} (${happyPct}%)`;
+
+      $("distBarNeutral").style.width = neutralPct + "%";
+      $("distPctNeutral").textContent = `${counts.neutral} (${neutralPct}%)`;
+
+      $("distBarSad").style.width = sadPct + "%";
+      $("distPctSad").textContent = `${counts.sad} (${sadPct}%)`;
+
+      $("statPosRate").textContent = `${happyPct}%`;
+
+      if (total > 0) {
+        const dominant = Object.keys(counts).reduce((a, b) => counts[a] >= counts[b] ? a : b);
+        $("statTopMood").textContent = `${NAME[dominant]} ${EMOJI[dominant]}`;
+      } else {
+        $("statTopMood").textContent = "-";
+      }
+
+      const streak = calculateStreak(allHistory);
+      $("statStreakDays").textContent = `${streak} hari`;
+
+      render7DaySvgChart(allHistory);
+    }
+
+    function calculateStreak(rows) {
+      if (!rows.length) return 0;
+      const dates = new Set();
+      rows.forEach(r => {
+        if (r.tanggal) {
+          dates.add(r.tanggal.split(",")[0].trim());
+        }
+      });
+
+      let streak = 0;
+      const cur = new Date();
+      for (let i = 0; i < 30; i++) {
+        const d = new Date(cur);
+        d.setDate(cur.getDate() - i);
+        const dayNum = String(d.getDate()).padStart(2, "0");
+        const found = Array.from(dates).some(dt => dt.startsWith(dayNum));
+        if (found) {
+          streak++;
+        } else if (i > 0) {
+          break;
+        }
+      }
+      return streak;
+    }
+
+    function render7DaySvgChart(rows) {
+      const container = $("statsBarChartSvgContainer");
+      container.innerHTML = "";
+
+      const dayNames = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+      const cur = new Date();
+      const days = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(cur);
+        d.setDate(cur.getDate() - i);
+        days.push(d);
+      }
+
+      const svgW = 600, svgH = 150, barW = 48, gap = 28;
+      const startX = 36;
+
+      let barsHtml = "";
+      days.forEach((d, idx) => {
+        const dayNum = String(d.getDate()).padStart(2, "0");
+        const dayLabel = dayNames[d.getDay()];
+        const match = rows.find(r => r.tanggal && r.tanggal.startsWith(dayNum));
+
+        const x = startX + idx * (barW + gap);
+        let barH = 16;
+        let fill = "#EDE8DC";
+        let moodEmoji = "";
+
+        if (match) {
+          barH = match.emotion === "happy" ? 85 : (match.emotion === "neutral" ? 60 : 42);
+          fill = match.emotion === "happy" ? "#4ADE80" : (match.emotion === "neutral" ? "#F9CF4A" : "#FB7185");
+          moodEmoji = EMOJI[match.emotion] || "";
+        }
+
+        const y = 110 - barH;
+        barsHtml += `
+      <rect x="${x}" y="${y}" width="${barW}" height="${barH}" rx="8" fill="${fill}" stroke="#1A1A1A" stroke-width="2.5"/>
+      <text x="${x + barW / 2}" y="${y - 6}" text-anchor="middle" font-size="13" font-family="Space Grotesk" font-weight="700">${moodEmoji}</text>
+      <text x="${x + barW / 2}" y="130" text-anchor="middle" font-size="12" font-family="Space Grotesk" font-weight="700" fill="#1A1A1A">${dayLabel}</text>
+      <text x="${x + barW / 2}" y="144" text-anchor="middle" font-size="10" font-family="Space Grotesk" fill="#666">${dayNum}</text>
+    `;
+      });
+
+      const svg = `<svg viewBox="0 0 ${svgW} ${svgH}" width="100%" height="150" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+    <line x1="20" y1="110" x2="580" y2="110" stroke="#1A1A1A" stroke-width="2.5"/>
+    ${barsHtml}
+  </svg>`;
+      container.innerHTML = svg;
+    }
+
+    // ==========================================
+    // RENDER VIEW PROFILE (#profile) & ACHIEVEMENTS
+    // ==========================================
+    function renderProfileView() {
+      const profileName = localStorage.getItem("journal_profile_name") || "Sahabat Jurnal";
+      $("profileDisplayName").textContent = profileName;
+      const initials = profileName.split(" ").map(w => w[0]).join("").substring(0, 2).toUpperCase() || "JM";
+      $("profileBigAvatar").textContent = initials;
+
+      if (allHistory.length > 0) {
+        const firstEntry = allHistory[allHistory.length - 1];
+        $("profileJoinedDate").textContent = `Bergabung sejak ${firstEntry.tanggal ? firstEntry.tanggal.split(",")[0] : 'awal'}`;
+      } else {
+        $("profileJoinedDate").textContent = "Bergabung sejak hari ini";
+      }
+
+      const total = allHistory.length;
+      let levelTxt = "Pemula (Level 1)";
+      let levelPill = "pill-neutral";
+      if (total >= 30) {
+        levelTxt = "Master Refleksi (Level 3)";
+        levelPill = "pill-happy";
+      } else if (total >= 10) {
+        levelTxt = "Pencatat Rutin (Level 2)";
+        levelPill = "pill-happy";
+      }
+      $("profileLevelBadge").textContent = levelTxt;
+      $("profileLevelBadge").className = `mood-pill ${levelPill}`;
+
+      $("profStatTotal").textContent = total;
+      const streak = calculateStreak(allHistory);
+      $("profStatStreak").textContent = `${streak}h`;
+      const happyCount = allHistory.filter(r => r.emotion === "happy").length;
+      const posPct = total > 0 ? Math.round((happyCount / total) * 100) : 0;
+      $("profStatPos").textContent = `${posPct}%`;
+
+      const badges = [
+        { id: "b1", icon: "🌱", name: "Langkah Pertama", desc: "Tulis entri jurnal ke-1", unlocked: total >= 1 },
+        { id: "b2", icon: "☀️", name: "Hati Bahagia", desc: "Catat 3 mood Senang", unlocked: happyCount >= 3 },
+        { id: "b3", icon: "📖", name: "Penulis Rutin", desc: "Mencapai 5 entri jurnal", unlocked: total >= 5 },
+        { id: "b4", icon: "⚡", name: "Konsisten 3 Hari", desc: "Mengisi 3 hari berturut-turut", unlocked: streak >= 3 },
+        { id: "b5", icon: "🏆", name: "Master 10", desc: "Mencapai 10 entri jurnal", unlocked: total >= 10 }
+      ];
+
+      const unlockedCount = badges.filter(b => b.unlocked).length;
+      $("profStatBadgesCount").textContent = `${unlockedCount}/${badges.length}`;
+
+      const container = $("badgesProfileContainer");
+      container.innerHTML = "";
+      badges.forEach(b => {
+        const box = document.createElement("div");
+        box.className = `badge-item-box ${b.unlocked ? '' : 'locked'}`;
+
+        const icon = document.createElement("div");
+        icon.className = "badge-icon-wrap";
+        icon.textContent = b.unlocked ? b.icon : "🔒";
+
+        const textDiv = document.createElement("div");
+        const nameP = document.createElement("div");
+        nameP.className = "badge-name-txt";
+        nameP.textContent = b.name;
+
+        const descP = document.createElement("div");
+        descP.className = "badge-desc-txt";
+        descP.textContent = b.unlocked ? "Terbuka" : b.desc;
+
+        textDiv.append(nameP, descP);
+        box.append(icon, textDiv);
+        container.appendChild(box);
+      });
+    }
+
+    $("btnEditProfileName").onclick = () => {
+      $("inputProfileName").value = localStorage.getItem("journal_profile_name") || "Sahabat Jurnal";
+      $("modalEditName").classList.remove("hidden");
+      $("inputProfileName").focus();
+    };
+    $("btnCancelEditName").onclick = () => $("modalEditName").classList.add("hidden");
+    $("btnSaveEditName").onclick = () => {
+      const val = $("inputProfileName").value.trim() || "Sahabat Jurnal";
+      localStorage.setItem("journal_profile_name", val);
+      $("modalEditName").classList.add("hidden");
+      renderHomeView();
+      renderProfileView();
+      showToast("Nama profil diperbarui");
+    };
+
+    // ==========================================
+    // EKSPOR RIWAYAT CSV
+    // ==========================================
+    $("btnExportCsv").onclick = () => {
+      if (!allHistory.length) {
+        alert("Belum ada data jurnal untuk diekspor.");
+        return;
+      }
+      let csv = "ID,Tanggal,Emosi,Confidence,Catatan\n";
+      allHistory.forEach(r => {
+        const cleanNote = (r.catatan || "").replace(/"/g, '""');
+        csv += `${r.id},"${r.tanggal}","${r.emotion}",${r.confidence},"${cleanNote}"\n`;
+      });
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `jurnal_mood_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast("CSV berhasil diunduh");
+    };
+
+    // ==========================================
+    // MODAL HAPUS ENTRI
+    // ==========================================
+    function openDeleteModal(id) {
+      targetDeleteId = id;
+      $("modalConfirmDelete").classList.remove("hidden");
+      $("btnCancelDelete").focus();
+    }
+
+    $("btnCancelDelete").onclick = () => {
+      targetDeleteId = null;
+      $("modalConfirmDelete").classList.add("hidden");
+    };
+
+    $("btnConfirmDelete").onclick = async () => {
+      if (!targetDeleteId) return;
+      const idToDelete = targetDeleteId;
+      targetDeleteId = null;
+      $("modalConfirmDelete").classList.add("hidden");
+
+      try {
+        const res = await fetch(`/entry/${idToDelete}`, { method: "DELETE" });
+        if (res.ok) {
+          showToast("Entri berhasil dihapus");
+          await loadHistoryFromServer();
+        }
+      } catch (err) { }
+    };
+
+    window.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        $("modalConfirmDelete").classList.add("hidden");
+        $("modalEditName").classList.add("hidden");
+      }
+    });
+
+    // Inisialisasi awal
+    renderCurrentTab();
+    loadHistoryFromServer();
+  </script>
+</body>
+
+</html>
