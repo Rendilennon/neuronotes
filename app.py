@@ -1,9 +1,14 @@
 import os
 from datetime import datetime
 
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+
 import numpy as np
 import torch
 from PIL import Image, ImageOps
+
+torch.set_num_threads(1)
 from flask import Flask, jsonify, render_template, request
 from flask_sqlalchemy import SQLAlchemy
 
