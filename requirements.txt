@@ -2,6 +2,7 @@ flask==3.0.3
 flask-sqlalchemy==3.1.1
 pillow
 numpy
-# CPU only. Lokal: pip install torch --index-url https://download.pytorch.org/whl/cpu
+# CPU only. Lokal: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
 torch
+torchvision
 transformers

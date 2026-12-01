@@ -1,11 +1,13 @@
 import os
 from datetime import datetime
 
+import numpy as np
 import torch
+from PIL import Image, ImageOps
 from flask import Flask, jsonify, render_template, request
 from flask_sqlalchemy import SQLAlchemy
 
-from utils.model_def import EmotionCNN
+from utils.model_def import build_model
 from utils.preprocess import preprocess
 from utils.refleksi import detect_theme, detect_mood_keywords, generate_refleksi
 
@@ -16,22 +18,25 @@ app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///" + os.path.join(BASE_DIR, "j
 app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 db = SQLAlchemy(app)
 
-LABELS = ["happy", "neutral", "sad"]          # urutan alfabetis, sama dengan ImageFolder
 SARAN = {
     "happy": "Kamu terlihat senang. Tulis apa yang bikin harimu bagus supaya bisa dibaca lagi nanti.",
     "neutral": "Harimu terasa biasa saja. Coba catat satu hal kecil yang kamu syukuri hari ini.",
     "sad": "Kamu terlihat sedih. Tulis apa yang kamu rasakan, pelan-pelan saja.",
 }
 
-# model dimuat sekali saat aplikasi start
-model = EmotionCNN()
-model.load_state_dict(torch.load(os.path.join(BASE_DIR, "model", "emotion_cnn.pt"),
-                                 map_location="cpu"))
+# model dimuat sekali saat aplikasi start (MobileNetV2 transfer learning, RGB)
+MODEL_PATH = os.path.join(BASE_DIR, "model", "model_mood.pt")
+_ckpt = torch.load(MODEL_PATH, map_location="cpu")
+LABELS = list(_ckpt.get("class_names", ["happy", "neutral", "sad"]))   # urutan dari training
+model = build_model(len(LABELS))
+model.load_state_dict(_ckpt["state_dict"])
 model.eval()
 
 
 # ---- model teks (opsional, dimuat saat dipakai pertama kali) ----
-TEXT_MODEL_PATH = os.path.join(BASE_DIR, "model", "text_model.pt")
+_fp32_path = os.path.join(BASE_DIR, "model", "text_model_fp32.pt")
+_default_text_path = os.path.join(BASE_DIR, "model", "text_model.pt")
+TEXT_MODEL_PATH = _fp32_path if os.path.exists(_fp32_path) else _default_text_path
 TEXT_TOKENIZER = os.environ.get("TEXT_TOKENIZER", "cahya/roberta-base-indonesian-522M")
 # PENTING: urutan ini harus sama dengan urutan label saat training model teks.
 TEXT_LABELS = ["neutral", "sad", "happy"]
@@ -50,7 +55,7 @@ def get_text_model():
         res = m.load_state_dict(torch.load(TEXT_MODEL_PATH, map_location="cpu"), strict=False)
         bad = [k for k in list(res.missing_keys) + list(res.unexpected_keys) if "position_ids" not in k]
         if bad:
-            raise RuntimeError("Bobot text_model.pt tidak cocok dengan arsitektur: " + ", ".join(bad[:5]))
+            raise RuntimeError("Bobot model teks tidak cocok dengan arsitektur: " + ", ".join(bad[:5]))
         m.eval()
         _text["tok"] = AutoTokenizer.from_pretrained(TEXT_TOKENIZER)
         _text["model"] = m
@@ -65,7 +70,10 @@ class Entry(db.Model):
     catatan = db.Column(db.Text, default="")
 
     def __init__(self, emosi=None, confidence=None, catatan="", **kwargs):
-        super().__init__(emosi=emosi, confidence=confidence, catatan=catatan, **kwargs)
+        super().__init__(**kwargs)
+        self.emosi = emosi
+        self.confidence = confidence
+        self.catatan = catatan
 
 
 with app.app_context():
@@ -77,6 +85,27 @@ def index():
     return render_template("index.html")
 
 
+def _extract_rgb_info(file_storage):
+    """Ambil ringkasan metadata RGB dari foto untuk ditampilkan di UI."""
+    file_storage.stream.seek(0)
+    img = ImageOps.exif_transpose(Image.open(file_storage)).convert("RGB")
+    w, h = img.size
+    arr = np.asarray(img.resize((224, 224)), dtype="float32")
+    mean_r, mean_g, mean_b = [round(float(v), 1) for v in arr.mean(axis=(0, 1))]
+    file_storage.stream.seek(0)
+    return {
+        "format": "RGB 3-Channel",
+        "original_size": f"{w}×{h} px",
+        "model_input": "224×224×3",
+        "mean_rgb": [mean_r, mean_g, mean_b],
+        "description": (
+            f"Foto ({w}×{h} px) dikonversi ke format citra RGB 3-channel (Red, Green, Blue) "
+            f"berukuran 224×224 piksel dengan rata-rata intensitas R={mean_r}, G={mean_g}, B={mean_b} "
+            "sebelum dianalisis oleh model MobileNetV2."
+        ),
+    }
+
+
 @app.route("/analyze", methods=["POST"])
 def analyze():
     f = request.files.get("image")
@@ -85,6 +114,7 @@ def analyze():
     if not (f.mimetype or "").startswith("image/"):
         return jsonify(error="File harus berupa gambar (JPG atau PNG)."), 400
     try:
+        rgb_info = _extract_rgb_info(f)
         x = preprocess(f)
     except Exception:
         return jsonify(error="Gambar tidak bisa dibaca. Coba foto lain."), 400
@@ -96,6 +126,7 @@ def analyze():
         confidence=round(probs[i], 4),
         probabilities={l: round(p, 4) for l, p in zip(LABELS, probs)},
         saran=SARAN[LABELS[i]],
+        rgb_info=rgb_info,
     )
 
 
@@ -108,7 +139,7 @@ def analyze_text():
     if len(text) > 2000:
         return jsonify(error="Teks terlalu panjang (maksimal 2000 karakter)."), 400
     if not os.path.exists(TEXT_MODEL_PATH):
-        return jsonify(error="File model/text_model.pt tidak ditemukan."), 503
+        return jsonify(error="File model teks (text_model_fp32.pt / text_model.pt) tidak ditemukan."), 503
     try:
         tok, tmodel = get_text_model()
     except ImportError:
@@ -168,20 +199,7 @@ def get_refleksi():
         if selected_mood in LABELS:
             mood = selected_mood
 
-        # 2. Kalau belum ada analisis, coba tentukan lewat model teks
-        if not mood and text and os.path.exists(TEXT_MODEL_PATH):
-            try:
-                tok, tmodel = get_text_model()
-                enc = tok(text, return_tensors="pt", truncation=True, max_length=256)
-                with torch.no_grad():
-                    probs = torch.softmax(tmodel(**enc).logits, dim=1)[0].tolist()
-                i = max(range(len(TEXT_LABELS)), key=lambda k: probs[k])
-                if probs[i] >= 0.40:
-                    mood = TEXT_LABELS[i]
-            except Exception:
-                mood = None
-
-        # 3. Kata kunci emosi sebagai cadangan
+        # 2. Kata kunci emosi sebagai cadangan
         if not mood:
             kw_mood = detect_mood_keywords(text)
             if kw_mood:
