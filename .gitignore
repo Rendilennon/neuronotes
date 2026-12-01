@@ -1,7 +1,8 @@
-@"
 venv/
 .venv/
 __pycache__/
 *.pyc
 .env
-"@ | Out-File -FilePath .gitignore -Encoding utf8
+journal.db
+model/text_model.pt
+model/text_model_fp32.pt

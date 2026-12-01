@@ -769,15 +769,46 @@
       position: relative;
     }
 
-    .stage-preview-area img,
+    .stage-preview-area img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #F3ECDD;
+    }
+
     .stage-preview-area video {
       width: 100%;
       height: 100%;
       object-fit: cover;
+      transform: scaleX(-1);
     }
 
-    .stage-preview-area video {
-      transform: scaleX(-1);
+    .face-guide-overlay {
+      position: absolute;
+      height: 68%;
+      aspect-ratio: 1 / 1;
+      border: 2.5px dashed var(--yellow);
+      border-radius: 18px;
+      box-shadow: 0 0 0 9999px rgba(26, 26, 26, 0.38);
+      pointer-events: none;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 8px;
+    }
+
+    .face-guide-overlay.hidden {
+      display: none;
+    }
+
+    .face-guide-overlay span {
+      background: rgba(26, 26, 26, 0.8);
+      color: #FFFFFF;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
     }
 
     /* Hasil Analisis Card */
@@ -1309,21 +1340,25 @@
               <div class="neo-card card-white" style="padding: 16px;">
                 <div style="font-size: 0.88rem; font-weight: 700; margin-bottom: 8px;">Pilihan sumber mood:</div>
                 <div class="source-tabs-row" role="tablist">
-                  <button type="button" id="tabSourceFace" class="source-tab-btn" role="tab" aria-selected="false">Dari
+                  <button type="button" id="tabSourceFace" class="source-tab-btn active" role="tab"
+                    aria-selected="true">Dari
                     foto wajah</button>
-                  <button type="button" id="tabSourceNote" class="source-tab-btn active" role="tab"
-                    aria-selected="true">Dari catatan</button>
+                  <button type="button" id="tabSourceNote" class="source-tab-btn" role="tab" aria-selected="false">Dari
+                    catatan</button>
                 </div>
 
                 <!-- Foto Wajah -->
-                <div id="sourceFaceWrap" class="hidden">
+                <div id="sourceFaceWrap">
                   <div class="media-box-container">
                     <div class="stage-preview-area" id="stageArea">
                       <div id="photoPlaceholderTxt" style="font-size: 0.85rem; color: #666; padding: 12px;">
-                        Pilih foto wajah atau buka kamera depan.
+                        Pilih foto wajah atau buka kamera depan. Dekatkan wajah sampai memenuhi bingkai.
                       </div>
                       <img id="photoPreviewImg" class="hidden" alt="Pratinjau foto wajah">
                       <video id="videoCam" class="hidden" autoplay playsinline muted></video>
+                      <div id="faceGuideOverlay" class="face-guide-overlay hidden" aria-hidden="true">
+                        <span>Posisikan wajah di dalam kotak</span>
+                      </div>
                     </div>
                     <div style="display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
                       <button type="button" id="btnChoosePhoto" class="btn"
@@ -1341,7 +1376,7 @@
                 </div>
 
                 <!-- Dari Catatan -->
-                <div id="sourceNoteWrap">
+                <div id="sourceNoteWrap" class="hidden">
                   <button type="button" id="btnAnalyzeNoteOnly" class="btn"
                     style="background: var(--yellow); width: 100%; font-size: 0.92rem;">
                     Baca mood dari catatan
@@ -1445,6 +1480,34 @@
                   </div>
                 </div>
 
+                <!-- Kotak Penjelasan Citra RGB (hanya untuk analisis foto) -->
+                <div id="rgbInfoBox" class="hidden"
+                  style="margin-top: 14px; padding: 12px; background: #F7F5EE; border: var(--border-med); border-radius: 12px;">
+                  <div
+                    style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px;">
+                    <span style="font-size: 0.82rem; font-weight: 700;">Detail Citra RGB</span>
+                    <span id="rgbInputBadge"
+                      style="font-size: 0.75rem; font-family: var(--font-mono); font-weight: 700; background: var(--mint); border: 1.5px solid var(--ink); border-radius: 999px; padding: 2px 8px;">RGB
+                      3-Channel</span>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap;">
+                    <div id="rgbSwatch"
+                      style="width: 28px; height: 28px; border-radius: 8px; border: 2px solid var(--ink); flex-shrink: 0;"
+                      title="Warna rata-rata RGB foto"></div>
+                    <div style="font-size: 0.78rem; font-family: var(--font-mono); line-height: 1.45;">
+                      <div><strong>Ukuran asli:</strong> <span id="rgbOrigSize">-</span> &rarr; <strong>Input:</strong>
+                        <span id="rgbModelInput">224×224×3</span></div>
+                      <div>
+                        <strong>Rata-rata RGB:</strong>
+                        <span style="color: #B91C1C; font-weight: 700;">R:<span id="rgbMeanR">0</span></span> ·
+                        <span style="color: #15803D; font-weight: 700;">G:<span id="rgbMeanG">0</span></span> ·
+                        <span style="color: #1D4ED8; font-weight: 700;">B:<span id="rgbMeanB">0</span></span>
+                      </div>
+                    </div>
+                  </div>
+                  <p id="rgbDescText" style="margin: 0; font-size: 0.8rem; line-height: 1.45; color: #333;"></p>
+                </div>
+
                 <!-- Kotak Kuning Refleksi -->
                 <div id="writerRefleksiBox" class="refleksi-card-box hidden" aria-live="polite">
                   <div class="refleksi-badge-title">
@@ -1515,7 +1578,7 @@
     let allHistory = [];             // Cache riwayat dari server
     let currentFilter = "all";       // Filter tab Add
     let targetDeleteId = null;       // ID entri untuk dihapus
-    let activeSource = "note";       // "note" atau "face"
+    let activeSource = "face";       // "note" atau "face"
     let camStream = null;            // Stream kamera
     let chosenPhotoBlob = null;      // File foto yang dipilih
     let isWriterOpen = false;        // Status modal/tampilan tulis
@@ -1633,6 +1696,7 @@
         camStream = null;
       }
       $("videoCam").classList.add("hidden");
+      $("faceGuideOverlay").classList.add("hidden");
       $("btnSnapCam").classList.add("hidden");
       $("btnToggleCam").textContent = "Buka kamera";
     }
@@ -1662,6 +1726,7 @@
         $("photoPlaceholderTxt").classList.add("hidden");
         $("photoPreviewImg").classList.add("hidden");
         $("videoCam").classList.remove("hidden");
+        $("faceGuideOverlay").classList.remove("hidden");
         $("btnSnapCam").classList.remove("hidden");
         $("btnToggleCam").textContent = "Tutup kamera";
       } catch (err) {
@@ -1671,19 +1736,34 @@
 
     $("btnSnapCam").onclick = () => {
       const v = $("videoCam");
-      const c = document.createElement("canvas");
+      const w = v.videoWidth;
+      const h = v.videoHeight;
 
-      // Gunakan lebar dan tinggi asli dari video
-      c.width = v.videoWidth;
-      c.height = v.videoHeight;
+      // 1. Canvas pratinjau ukuran penuh (tidak ngezoom di UI)
+      const previewCanvas = document.createElement("canvas");
+      previewCanvas.width = w;
+      previewCanvas.height = h;
+      const pCtx = previewCanvas.getContext("2d");
+      pCtx.translate(w, 0);
+      pCtx.scale(-1, 1);
+      pCtx.drawImage(v, 0, 0, w, h);
 
-      // Gambar keseluruhan frame video ke canvas tanpa dipotong
-      c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+      // 2. Canvas crop area wajah di dalam kotak panduan (dikirim ke model agar akurat)
+      const s = Math.round(Math.min(w, h) * 0.68);
+      const sx = Math.round((w - s) / 2);
+      const sy = Math.round((h - s) / 2);
+      const cropCanvas = document.createElement("canvas");
+      cropCanvas.width = cropCanvas.height = s;
+      const cCtx = cropCanvas.getContext("2d");
+      cCtx.translate(s, 0);
+      cCtx.scale(-1, 1);
+      cCtx.drawImage(v, sx, sy, s, s, 0, 0, s, s);
 
-      c.toBlob(blob => {
+      const previewUrl = previewCanvas.toDataURL("image/jpeg", 0.92);
+      cropCanvas.toBlob(blob => {
         stopCam();
         chosenPhotoBlob = blob;
-        $("photoPreviewImg").src = URL.createObjectURL(blob);
+        $("photoPreviewImg").src = previewUrl;
         $("photoPreviewImg").classList.remove("hidden");
       }, "image/jpeg", 0.92);
     };
@@ -1747,6 +1827,23 @@
 
       $("resBarSad").style.width = pS + "%";
       $("resPctSad").textContent = pS + "%";
+
+      const rgbBox = $("rgbInfoBox");
+      if (data.rgb_info) {
+        const info = data.rgb_info;
+        const mean = info.mean_rgb || [0, 0, 0];
+        $("rgbInputBadge").textContent = info.format || "RGB 3-Channel";
+        $("rgbOrigSize").textContent = info.original_size || "-";
+        $("rgbModelInput").textContent = info.model_input || "224×224×3";
+        $("rgbMeanR").textContent = mean[0];
+        $("rgbMeanG").textContent = mean[1];
+        $("rgbMeanB").textContent = mean[2];
+        $("rgbSwatch").style.background = `rgb(${Math.round(mean[0])}, ${Math.round(mean[1])}, ${Math.round(mean[2])})`;
+        $("rgbDescText").textContent = info.description || "";
+        rgbBox.classList.remove("hidden");
+      } else {
+        rgbBox.classList.add("hidden");
+      }
 
       $("writerEmptyState").classList.add("hidden");
       $("analysisResultCard").classList.remove("hidden");
@@ -1919,6 +2016,7 @@
         // Reset Form Writer
         $("note").value = "";
         $("writerRefleksiBox").classList.add("hidden");
+        $("rgbInfoBox").classList.add("hidden");
         $("analysisResultCard").classList.add("hidden");
         $("writerEmptyState").classList.remove("hidden");
         lastRefleksiText = "";
